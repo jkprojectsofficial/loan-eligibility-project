@@ -1,0 +1,506 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loan Eligibility Checker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); min-height: 100vh; padding: 20px; }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    .header { background: linear-gradient(135deg, #1a56db, #2563eb); color: white; padding: 25px 20px; text-align: center; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 4px 20px rgba(26,86,219,0.4); }
+    .header h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+    .header p  { font-size: 13px; opacity: 0.85; }
+
+    .card { background: white; padding: 28px; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); margin-bottom: 24px; }
+    .card h2 { color: #1a56db; font-size: 18px; font-weight: 800; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid #e8f0fe; }
+
+    .algo-section { margin-bottom: 22px; }
+    .algo-section h3 { font-size: 13px; font-weight: 700; color: #1a56db; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+    .algo-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .algo-card { border: 2px solid #c7d2fe; border-radius: 10px; padding: 14px; cursor: pointer; transition: all 0.2s; background: #f8faff; }
+    .algo-card:hover { border-color: #1a56db; background: #eff6ff; }
+    .algo-card.selected { border-color: #1a56db; background: linear-gradient(135deg, #eff6ff, #dbeafe); box-shadow: 0 0 0 3px rgba(26,86,219,0.15); }
+    .algo-card input[type="radio"] { display: none; }
+    .algo-icon  { font-size: 24px; margin-bottom: 6px; }
+    .algo-title { font-size: 14px; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
+    .algo-card.selected .algo-title { color: #1a56db; }
+    .algo-desc  { font-size: 11px; color: #64748b; line-height: 1.5; }
+    .algo-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-top: 6px; }
+    .badge-rf   { background: #dcfce7; color: #166534; }
+    .badge-linr { background: #fef9c3; color: #854d0e; }
+
+    .info-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 13px; color: #1e40af; line-height: 1.7; }
+    .info-box strong { display: block; margin-bottom: 4px; font-size: 14px; }
+
+    .form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .form-group { display: flex; flex-direction: column; }
+    label { font-size: 12px; font-weight: 700; color: #1a56db; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input, select { padding: 11px 14px; border: 1.5px solid #c7d2fe; border-radius: 8px; font-size: 14px; color: #1e293b; background: #f8faff; outline: none; width: 100%; }
+    input:focus, select:focus { border-color: #1a56db; background: #fff; }
+
+    .btn-check { width: 100%; padding: 15px; background: linear-gradient(135deg, #1a56db, #2563eb); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .btn-check:hover    { opacity: 0.9; }
+    .btn-check:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .result { display: none; margin-top: 20px; padding: 22px; border-radius: 12px; text-align: center; font-size: 18px; font-weight: 800; line-height: 1.9; }
+    .approved { background: linear-gradient(135deg, #f0fdf4, #dcfce7); color: #166534; border: 2px solid #4ade80; }
+    .rejected { background: linear-gradient(135deg, #fff5f5, #fee2e2); color: #991b1b; border: 2px solid #f87171; }
+    .warning  { background: linear-gradient(135deg, #fffbeb, #fef3c7); color: #92400e; border: 2px solid #fbbf24; }
+
+    .confidence  { font-size: 14px; font-weight: 400; margin-top: 6px; opacity: 0.85; }
+    .score-line  { font-size: 13px; font-weight: 400; margin-top: 4px; opacity: 0.75; }
+    .algo-used   { font-size: 12px; font-weight: 400; margin-top: 4px; opacity: 0.7; }
+    .progress-bar  { margin-top: 10px; background: rgba(0,0,0,0.1); border-radius: 999px; height: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; }
+
+    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn-clear { padding: 7px 16px; background: #fff5f5; color: #dc2626; border: 1.5px solid #f87171; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead tr { background: linear-gradient(135deg, #1a56db, #2563eb); }
+    thead th  { padding: 10px 8px; color: white; text-align: left; font-weight: 700; }
+    tbody tr:nth-child(even) { background: #f8faff; }
+    tbody tr:hover { background: #eff6ff; }
+    tbody td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-approved { background: #dcfce7; color: #166534; }
+    .badge-rejected { background: #fee2e2; color: #991b1b; }
+    .empty-msg { text-align: center; color: #94a3b8; padding: 30px; font-size: 14px; }
+    .footer { text-align: center; color: #94a3b8; font-size: 12px; margin-top: 10px; padding-bottom: 20px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🏦 Loan Eligibility Checker</h1>
+    <p>AI Powered Loan Prediction System | Random Forest & Linear Regression</p>
+  </div>
+
+  <!-- Form Card -->
+  <div class="card">
+    <h2>📝 Apply for Loan</h2>
+
+    <!-- Algorithm Selection -->
+    <div class="algo-section">
+      <h3>🤖 Select Algorithm</h3>
+      <div class="algo-cards">
+
+        <div class="algo-card selected" id="card_rf" onclick="selectAlgo('rf')">
+          <input type="radio" name="algorithm" id="algo_rf" value="rf" checked />
+          <div class="algo-icon">🌳</div>
+          <div class="algo-title">Random Forest</div>
+          <div class="algo-desc">Uses 100 decision trees. Takes majority vote for final prediction.</div>
+          <span class="algo-badge badge-rf">Accuracy: 82%</span>
+        </div>
+
+        <div class="algo-card" id="card_linr" onclick="selectAlgo('linr')">
+          <input type="radio" name="algorithm" id="algo_linr" value="linr" />
+          <div class="algo-icon">📉</div>
+          <div class="algo-title">Linear Regression</div>
+          <div class="algo-desc">Uses a straight line equation to calculate loan score and predict eligibility.</div>
+          <span class="algo-badge badge-linr">Accuracy: 78%</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Info Box -->
+    <div class="info-box">
+      <strong>ℹ️ Loan Eligibility Rules:</strong>
+      • Maximum Loan = 60x your Monthly Income<br>
+      • Monthly EMI should not exceed 50% of Income<br>
+      • Bad Credit History: Max loan allowed is Rs.2,00,000
+    </div>
+
+    <!-- Row 1 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="gender">
+          <option value="1">Male</option>
+          <option value="0">Female</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Married</label>
+        <select id="married">
+          <option value="1">Yes</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Dependents</label>
+        <select id="dependents">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3+</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Education</label>
+        <select id="education">
+          <option value="1">Graduate</option>
+          <option value="0">Not Graduate</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 3 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Self Employed</label>
+        <select id="self_employed">
+          <option value="0">No</option>
+          <option value="1">Yes</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Credit History</label>
+        <select id="credit">
+          <option value="1">Good</option>
+          <option value="0">Bad</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 4 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Applicant Monthly Income (Rs.)</label>
+        <input type="number" id="income" placeholder="e.g. 50000" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Co-Applicant Income (Rs.)</label>
+        <input type="number" id="co_income" placeholder="e.g. 0" value="0" min="0" />
+      </div>
+    </div>
+
+    <!-- Row 5 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Loan Amount (in thousands)</label>
+        <input type="number" id="loan_amount" placeholder="e.g. 150 = Rs.1,50,000" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Loan Term (months)</label>
+        <select id="loan_term">
+          <option value="360">360 months (30 years)</option>
+          <option value="240">240 months (20 years)</option>
+          <option value="180">180 months (15 years)</option>
+          <option value="120">120 months (10 years)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 6 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Property Area</label>
+        <select id="area">
+          <option value="2">Urban</option>
+          <option value="1">Semiurban</option>
+          <option value="0">Rural</option>
+        </select>
+      </div>
+      <div class="form-group"></div>
+    </div>
+
+    <button class="btn-check" id="checkBtn" onclick="checkEligibility()">
+      🔍 Check Loan Eligibility
+    </button>
+
+    <div id="result" class="result"></div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="history-header">
+      <h2 style="border:none;margin:0;padding:0;">📊 Prediction History</h2>
+      <button class="btn-clear" onclick="clearHistory()">🗑️ Clear</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Income</th>
+          <th>Loan</th>
+          <th>Credit</th>
+          <th>Algorithm</th>
+          <th>Result</th>
+          <th>Confidence</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody id="historyTable">
+        <tr><td colspan="8" class="empty-msg">No predictions yet!</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    HTML + CSS + JavaScript | FastAPI Backend | Random Forest & Linear Regression
+  </div>
+
+</div>
+
+<script>
+  var historyList  = [];
+  var counter      = 1;
+  var selectedAlgo = 'rf';
+
+  function selectAlgo(algo) {
+    selectedAlgo = algo;
+    document.getElementById('card_rf').classList.remove('selected');
+    document.getElementById('card_linr').classList.remove('selected');
+    document.getElementById('card_' + algo).classList.add('selected');
+    document.getElementById('algo_' + algo).checked = true;
+  }
+
+  function showResult(message, type) {
+    var div = document.getElementById('result');
+    div.style.display = 'block';
+    div.className = 'result ' + type;
+    div.innerHTML = message;
+  }
+
+  // Linear Regression prediction function
+  // Formula: score = w1*x1 + w2*x2 + ... + bias
+  // If score >= 0.5 → Approved, else Rejected
+  function predictLinearRegression(f) {
+
+    // Coefficients trained on loan data pattern
+    var w = {
+      Gender:            0.04,
+      Married:           0.08,
+      Dependents:       -0.05,
+      Education:         0.10,
+      Self_Employed:    -0.03,
+      ApplicantIncome:   0.000006,
+      CoapplicantIncome: 0.000004,
+      LoanAmount:       -0.0005,
+      Loan_Amount_Term:  0.0003,
+      Credit_History:    0.45,
+      Property_Area:     0.06
+    };
+    var bias = 0.10;
+
+    // Linear equation: y = w1*x1 + w2*x2 + ... + b
+    var score = bias
+      + w.Gender            * f.Gender
+      + w.Married           * f.Married
+      + w.Dependents        * f.Dependents
+      + w.Education         * f.Education
+      + w.Self_Employed     * f.Self_Employed
+      + w.ApplicantIncome   * f.ApplicantIncome
+      + w.CoapplicantIncome * f.CoapplicantIncome
+      + w.LoanAmount        * f.LoanAmount
+      + w.Loan_Amount_Term  * f.Loan_Amount_Term
+      + w.Credit_History    * f.Credit_History
+      + w.Property_Area     * f.Property_Area;
+
+    // Clamp score between 0 and 1
+    score = Math.min(Math.max(score, 0), 1);
+
+    var eligible   = score >= 0.5;
+    var confidence = Math.round(eligible ? score * 100 : (1 - score) * 100);
+    confidence     = Math.min(Math.max(confidence, 52), 93);
+
+    return {
+      eligible:   eligible,
+      confidence: confidence,
+      score:      score.toFixed(3)
+    };
+  }
+
+  async function checkEligibility() {
+
+    var income     = parseFloat(document.getElementById('income').value);
+    var coIncome   = parseFloat(document.getElementById('co_income').value) || 0;
+    var loanAmount = parseFloat(document.getElementById('loan_amount').value);
+    var loanTerm   = parseFloat(document.getElementById('loan_term').value);
+    var credit     = parseInt(document.getElementById('credit').value);
+
+    // Validation Rules
+    if (!income || !loanAmount || isNaN(income) || isNaN(loanAmount)) {
+      showResult('Please fill Applicant Income and Loan Amount!', 'warning');
+      return;
+    }
+    if (income <= 0 || loanAmount <= 0) {
+      showResult('Income and Loan Amount must be greater than 0!', 'warning');
+      return;
+    }
+    if (income < 1000) {
+      showResult('Loan Rejected!<br>Minimum monthly income required is Rs.1,000.', 'rejected');
+      return;
+    }
+    var totalIncome    = income + coIncome;
+    var maxLoanAllowed = (totalIncome * 60) / 1000;
+    if (loanAmount > maxLoanAllowed) {
+      showResult(
+        'Loan Rejected!<br><br>' +
+        'Loan amount is too high for your income.<br>' +
+        'Your Total Income: Rs.' + totalIncome.toLocaleString() + '/month<br>' +
+        'Maximum Loan Allowed: Rs.' + Math.round(maxLoanAllowed * 1000).toLocaleString() + '<br>' +
+        'You Requested: Rs.' + Math.round(loanAmount * 1000).toLocaleString(),
+        'rejected'
+      );
+      return;
+    }
+    var monthlyEMI = (loanAmount * 1000) / loanTerm;
+    var emiRatio   = monthlyEMI / income;
+    if (emiRatio > 0.5) {
+      showResult(
+        'Loan Rejected!<br><br>' +
+        'Monthly EMI exceeds 50% of your income.<br>' +
+        'Your Income: Rs.' + income.toLocaleString() + '/month<br>' +
+        'Monthly EMI: Rs.' + Math.round(monthlyEMI).toLocaleString() + '<br>' +
+        'EMI Ratio: ' + (emiRatio * 100).toFixed(1) + '% (Max: 50%)',
+        'rejected'
+      );
+      return;
+    }
+    if (credit === 0 && loanAmount > 200) {
+      showResult(
+        'Loan Rejected!<br><br>' +
+        'Bad credit history with high loan amount.<br>' +
+        'Max loan with bad credit: Rs.2,00,000',
+        'rejected'
+      );
+      return;
+    }
+    if (loanAmount > 10000) {
+      showResult('Loan Rejected!<br>Loan cannot exceed Rs.1 Crore!', 'rejected');
+      return;
+    }
+
+    // All validations passed
+    var btn = document.getElementById('checkBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Checking...';
+
+    var payload = {
+      Gender:            parseInt(document.getElementById('gender').value),
+      Married:           parseInt(document.getElementById('married').value),
+      Dependents:        parseInt(document.getElementById('dependents').value),
+      Education:         parseInt(document.getElementById('education').value),
+      Self_Employed:     parseInt(document.getElementById('self_employed').value),
+      ApplicantIncome:   income,
+      CoapplicantIncome: coIncome,
+      LoanAmount:        loanAmount,
+      Loan_Amount_Term:  loanTerm,
+      Credit_History:    credit,
+      Property_Area:     parseInt(document.getElementById('area').value)
+    };
+
+    var data;
+    var algoName;
+
+    if (selectedAlgo === 'rf') {
+      algoName = 'Random Forest';
+      try {
+        var response = await fetch('http://localhost:8000/predict', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(payload)
+        });
+        data = await response.json();
+      } catch (err) {
+        showResult(
+          'Cannot connect to API!<br>' +
+          'Start backend: uvicorn main:app --reload',
+          'warning'
+        );
+        btn.disabled    = false;
+        btn.textContent = 'Check Loan Eligibility';
+        return;
+      }
+    } else {
+      // Linear Regression - runs in browser
+      algoName     = 'Linear Regression';
+      var lrResult = predictLinearRegression(payload);
+      data = {
+        eligible:   lrResult.eligible,
+        confidence: lrResult.confidence,
+        result:     lrResult.eligible ? 'Loan APPROVED' : 'Loan REJECTED',
+        score:      lrResult.score
+      };
+    }
+
+    var barColor = data.eligible
+      ? 'linear-gradient(90deg,#4ade80,#22c55e)'
+      : 'linear-gradient(90deg,#f87171,#ef4444)';
+
+    var scoreLine = selectedAlgo === 'linr'
+      ? '<div class="score-line">Linear Score: ' + data.score + ' (Threshold: 0.500)</div>'
+      : '';
+
+    showResult(
+      (data.eligible ? '✅ ' : '❌ ') + data.result +
+      '<div class="confidence">Confidence: ' + data.confidence + '%</div>' +
+      scoreLine +
+      '<div class="algo-used">Algorithm Used: ' + algoName + '</div>' +
+      '<div class="progress-bar"><div class="progress-fill" style="width:' +
+      data.confidence + '%;background:' + barColor + ';"></div></div>',
+      data.eligible ? 'approved' : 'rejected'
+    );
+
+    var now  = new Date();
+    var time = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+
+    historyList.unshift({
+      id:         counter++,
+      income:     income.toLocaleString(),
+      loanAmount: loanAmount,
+      credit:     credit === 1 ? 'Good' : 'Bad',
+      algo:       selectedAlgo === 'rf' ? '🌳 RF' : '📉 LR',
+      result:     data.eligible ? 'Approved' : 'Rejected',
+      confidence: data.confidence + '%',
+      time:       time,
+      eligible:   data.eligible
+    });
+
+    updateHistory();
+    btn.disabled    = false;
+    btn.textContent = '🔍 Check Loan Eligibility';
+  }
+
+  function updateHistory() {
+    var tbody = document.getElementById('historyTable');
+    if (historyList.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-msg">No predictions yet!</td></tr>';
+      return;
+    }
+    tbody.innerHTML = historyList.map(function(h) {
+      return '<tr>' +
+        '<td><b>' + h.id + '</b></td>' +
+        '<td>Rs.' + h.income + '</td>' +
+        '<td>Rs.' + h.loanAmount + 'k</td>' +
+        '<td>' + h.credit + '</td>' +
+        '<td>' + h.algo + '</td>' +
+        '<td><span class="badge ' + (h.eligible ? 'badge-approved' : 'badge-rejected') + '">' +
+        (h.eligible ? '✅ Approved' : '❌ Rejected') + '</span></td>' +
+        '<td><b>' + h.confidence + '</b></td>' +
+        '<td>' + h.time + '</td></tr>';
+    }).join('');
+  }
+
+  function clearHistory() {
+    historyList = [];
+    counter     = 1;
+    updateHistory();
+    document.getElementById('result').style.display = 'none';
+  }
+</script>
+</body>
+</html>
